@@ -85,3 +85,25 @@ fn without_cookie_and_header_auto_renders_light() {
     assert_eq!(store.get_untracked(), ColorMode::Auto);
     assert_eq!(mode.get_untracked(), ColorMode::Light);
 }
+
+#[test]
+fn first_matching_url_parameter_overrides_the_cookie() {
+    let owner = Owner::new();
+    owner.set();
+
+    let (parts, _) = http1::Request::builder()
+        .uri("/?ignored=light&color+mode=d%61rk&color+mode=light")
+        .header("cookie", cookie("light"))
+        .body(())
+        .unwrap()
+        .into_parts();
+    provide_context(parts);
+
+    let UseColorModeReturn { mode, .. } = use_color_mode_with_options(
+        UseColorModeOptions::default()
+            .cookie_enabled(true)
+            .initial_value_from_url_param("color mode"),
+    );
+
+    assert_eq!(mode.get_untracked(), ColorMode::Dark);
+}

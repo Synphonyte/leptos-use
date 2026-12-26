@@ -11,9 +11,22 @@ fn get() -> Option<web_sys::Url> {
 pub mod params {
     use cfg_if::cfg_if;
 
-    /// Get a URL param value from the URL of the browser
+    #[cfg(all(feature = "ssr", any(feature = "axum", feature = "actix")))]
+    fn query_param(query: &str, key: &str) -> Option<String> {
+        form_urlencoded::parse(query.as_bytes())
+            .find(|(name, _)| name == key)
+            .map(|(_, value)| value.into_owned())
+    }
+
+    /// Read the first matching parameter from the request or browser URL.
     pub fn get(k: &str) -> Option<String> {
-        cfg_if! { if #[cfg(feature = "ssr")] {
+        cfg_if! { if #[cfg(all(feature = "ssr", feature = "axum"))] {
+            let parts = leptos::prelude::use_context::<http1::request::Parts>()?;
+            query_param(parts.uri.query()?, k)
+        } else if #[cfg(all(feature = "ssr", feature = "actix"))] {
+            let request = leptos::prelude::use_context::<leptos_actix::Request>()?;
+            query_param(request.query_string(), k)
+        } else if #[cfg(feature = "ssr")] {
             _ = k;
             None
         } else {

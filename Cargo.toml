@@ -180,6 +180,7 @@ chrono = "0.4"
 codee = "0.3.5"
 cookie = { version = "0.18", features = ["percent-encode"] }
 default-struct-builder = "0.5"
+form_urlencoded = "1"
 futures-util = "0.3"
 getrandom = { version = "0.4", features = ["wasm_js"] }
 gloo-timers = { version = "0.4", features = ["futures"] }
