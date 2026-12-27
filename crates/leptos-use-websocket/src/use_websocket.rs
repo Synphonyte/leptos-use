@@ -362,6 +362,7 @@ where
         let reconnect_timer_ref: StoredValue<Option<TimeoutHandle>> = StoredValue::new(None);
 
         let reconnect_times_ref: StoredValue<u64> = StoredValue::new(0);
+        let connection_opened_at_ref: StoredValue<Option<f64>> = StoredValue::new(None);
         let manually_closed_ref: StoredValue<bool> = StoredValue::new(false);
 
         // Identifies the socket the handlers below belong to. Handlers of a socket that has
@@ -453,11 +454,26 @@ where
             Some(Arc::new(move || {
                 let unmounted = Arc::clone(&unmounted);
 
+                let Some(web_socket) = ws.get_value() else {
+                    return;
+                };
+                if web_socket.ready_state() == WebSocket::OPEN {
+                    return;
+                }
+
+                // Only a connection that stayed open for at least the reconnect interval counts
+                // as healthy and resets the reconnect counter. A connection that opens and closes
+                // immediately keeps counting against `reconnect_limit`, so a server that accepts
+                // and immediately closes cannot cause an endless reconnect loop.
+                if let Some(opened_at) = connection_opened_at_ref.get_value() {
+                    connection_opened_at_ref.set_value(None);
+                    if js_sys::Date::now() - opened_at >= reconnect_interval as f64 {
+                        reconnect_times_ref.set_value(0);
+                    }
+                }
+
                 if !manually_closed_ref.get_value()
                     && !reconnect_limit.is_exceeded_by(reconnect_times_ref.get_value())
-                    && ws
-                        .get_value()
-                        .is_some_and(|ws: WebSocket| ws.ready_state() != WebSocket::OPEN)
                     && reconnect_timer_ref.get_value().is_none()
                 {
                     reconnect_timer_ref.set_value(
@@ -493,6 +509,7 @@ where
                     let _ = web_socket.close();
                 }
 
+                connection_opened_at_ref.set_value(None);
                 connection_id_ref.update_value(|id| *id += 1);
                 let connection_id = connection_id_ref.get_value();
 
@@ -529,7 +546,7 @@ where
                                 return;
                             }
 
-                            reconnect_times_ref.set_value(0);
+                            connection_opened_at_ref.set_value(Some(js_sys::Date::now()));
                             set_ready_state.set(ConnectionReadyState::Open);
 
                             #[cfg(debug_assertions)]
@@ -737,6 +754,7 @@ where
         // Open connection
         open = sendwrap_fn!(move || {
             reconnect_times_ref.set_value(0);
+            connection_opened_at_ref.set_value(None);
             // Reopening on purpose also re-arms automatic reconnects, which
             // `close()` had switched off.
             manually_closed_ref.set_value(false);
@@ -748,6 +766,7 @@ where
         // Close connection
         close = sendwrap_fn!(move || {
             stop_heartbeat();
+            connection_opened_at_ref.set_value(None);
             manually_closed_ref.set_value(true);
             // A reconnect scheduled by an earlier failure would otherwise still
             // fire and reopen the socket behind the caller's back. Dropping the
