@@ -271,19 +271,56 @@ async fn stable_connection_resets_reconnect_limit() {
 
     open();
     mock_open(0);
-    TimeoutFuture::new(80).await;
+    TimeoutFuture::new(1100).await;
     mock_server_close(0);
     TimeoutFuture::new(80).await;
     assert_eq!(mock_count(), 2);
 
     mock_open(1);
-    TimeoutFuture::new(80).await;
+    TimeoutFuture::new(1100).await;
     mock_server_close(1);
     TimeoutFuture::new(80).await;
     assert_eq!(
         mock_count(),
         3,
         "a connection that stayed open long enough must reset the reconnect limit"
+    );
+
+    close();
+    TimeoutFuture::new(20).await;
+    restore_mock();
+}
+
+#[wasm_bindgen_test]
+async fn reconnect_limit_applies_to_short_reconnect_intervals() {
+    let _ = any_spawner::Executor::init_wasm_bindgen();
+    let owner = Owner::new();
+    owner.set();
+    install_mock("manual");
+
+    let UseWebSocketReturn { open, close, .. } =
+        use_websocket_with_options::<String, String, FromToStringCodec, _, _>(
+            "ws://mock.test/",
+            UseWebSocketOptions::default()
+                .immediate(false)
+                .reconnect_interval(10)
+                .reconnect_limit(ReconnectLimit::Limited(2)),
+        );
+
+    open();
+    for index in 0..3 {
+        assert_eq!(mock_count(), index + 1);
+        // stays open longer than the reconnect interval, but not long enough to be stable
+        mock_open(index);
+        TimeoutFuture::new(60).await;
+        mock_server_close(index);
+        TimeoutFuture::new(60).await;
+    }
+
+    assert_eq!(
+        mock_count(),
+        3,
+        "the initial connection plus two reconnect attempts should be tried"
     );
 
     close();
