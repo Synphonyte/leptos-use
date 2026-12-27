@@ -45,12 +45,14 @@ where
     /// Only called for the current socket: not for one replaced by `open()` (e.g.
     /// `close(); open();`), nor after the hook's owner is cleaned up.
     pub(crate) on_close: Arc<dyn Fn(CloseEvent) + Send + Sync>,
-    /// Maximum number of consecutive reconnect attempts. The count resets whenever a connection
-    /// opens, so a server that accepts the connection and closes it right away is retried
-    /// indefinitely, even with a limit. Defaults to `ReconnectLimit::Limited(3)`. Use
-    /// `ReconnectLimit::Infinite` for infinite retries.
+    /// Maximum number of consecutive reconnect attempts. The count resets when `open()` is called
+    /// or once a connection has stayed open for at least `reconnect_interval` milliseconds, so a
+    /// server that accepts the connection and closes it right away stops being retried after this
+    /// many attempts. Defaults to `ReconnectLimit::Limited(3)`. Use `ReconnectLimit::Infinite`
+    /// for infinite retries.
     pub(crate) reconnect_limit: ReconnectLimit,
-    /// Retry interval in ms. Defaults to 3000.
+    /// Retry interval in ms. Also the minimum time a connection has to stay open before it resets
+    /// the `reconnect_limit` counter. Defaults to 3000.
     pub(crate) reconnect_interval: u64,
     /// If `true` the `WebSocket` connection will immediately be opened when calling this function.
     /// If `false` you have to manually call the `open` function.
