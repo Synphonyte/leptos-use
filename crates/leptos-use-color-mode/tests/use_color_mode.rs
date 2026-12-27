@@ -389,6 +389,46 @@ async fn url_parameter_wins_over_the_cookie() {
 }
 
 #[wasm_bindgen_test]
+async fn url_parameter_is_written_to_the_cookie() {
+    let _owner = setup().await;
+    let existing = "color-mode-cookie-url-existing";
+    let missing = "color-mode-cookie-url-missing";
+    set_cookie(existing, "light");
+    append_div("color-mode-cookie-url-to-storage");
+
+    let history = window().history().unwrap();
+    let original_url = window().location().href().unwrap();
+    history
+        .replace_state_with_url(&JsValue::NULL, "", Some("?color-mode=dark"))
+        .unwrap();
+
+    for name in [existing, missing] {
+        let UseColorModeReturn { mode, set_mode, .. } = use_color_mode_with_options(
+            UseColorModeOptions::default()
+                .target("#color-mode-cookie-url-to-storage")
+                .cookie_name(name)
+                .cookie_enabled(true)
+                .initial_value_from_url_param("color-mode")
+                .initial_value_from_url_param_to_storage(true),
+        );
+        TimeoutFuture::new(50).await;
+        assert_eq!(mode.get_untracked(), ColorMode::Dark);
+        assert_eq!(cookie(name).as_deref(), Some("dark"));
+
+        set_mode.set(ColorMode::Light);
+        TimeoutFuture::new(50).await;
+        assert_eq!(mode.get_untracked(), ColorMode::Light);
+        assert_eq!(cookie(name).as_deref(), Some("light"));
+
+        remove_cookie(name);
+    }
+
+    history
+        .replace_state_with_url(&JsValue::NULL, "", Some(&original_url))
+        .unwrap();
+}
+
+#[wasm_bindgen_test]
 async fn cookie_replaces_local_storage() {
     let _owner = setup().await;
     local().remove_item("color-mode-cookie-only").unwrap();

@@ -274,6 +274,17 @@ where
         let value = initial_value_from_url.into_signal().0.get_untracked();
         if initial_value_from_url_param_to_storage {
             set_store.set(value);
+
+            if cookie_enabled {
+                // Effects only pick up changes made after their first run, so the cookie has to be
+                // set in an effect that runs after the ones that write it to the browser.
+                Effect::new(move |_| {
+                    set_cookie.set(Some(cookie_value(
+                        &store.get_untracked(),
+                        &system.get_untracked(),
+                    )));
+                });
+            }
         } else {
             *set_store.write_untracked() = value;
         }
