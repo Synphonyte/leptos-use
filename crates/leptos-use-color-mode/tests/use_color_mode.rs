@@ -6,7 +6,7 @@ use leptos::prelude::*;
 use leptos_use_color_mode::{
     ColorMode, UseColorModeOptions, UseColorModeReturn, use_color_mode_with_options,
 };
-use wasm_bindgen::JsCast;
+use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::*;
 
 wasm_bindgen_test_configure!(run_in_browser);
@@ -348,6 +348,44 @@ async fn starts_with_the_mode_from_the_cookie() {
 
     remove_cookie("color-mode-cookie-initial");
     remove_cookie("color-mode-cookie-initial-auto");
+}
+
+#[wasm_bindgen_test]
+async fn url_parameter_wins_over_the_cookie() {
+    let _owner = setup().await;
+    let name = "color-mode-cookie-url";
+    set_cookie(name, "light");
+    append_div(name);
+
+    let history = window().history().unwrap();
+    let original_url = window().location().href().unwrap();
+    history
+        .replace_state_with_url(&JsValue::NULL, "", Some("?color-mode=dark"))
+        .unwrap();
+
+    let UseColorModeReturn { mode, set_mode, .. } = use_color_mode_with_options(
+        UseColorModeOptions::default()
+            .target("#color-mode-cookie-url")
+            .cookie_name(name)
+            .cookie_enabled(true)
+            .initial_value_from_url_param("color-mode"),
+    );
+    history
+        .replace_state_with_url(&JsValue::NULL, "", Some(&original_url))
+        .unwrap();
+    assert_eq!(mode.get_untracked(), ColorMode::Dark);
+
+    // the effects that sync with the cookie must not bring its mode back
+    TimeoutFuture::new(50).await;
+    assert_eq!(mode.get_untracked(), ColorMode::Dark);
+    assert_eq!(cookie(name).as_deref(), Some("light"));
+
+    // later changes are still persisted
+    set_mode.set(ColorMode::Custom("cafe".into()));
+    TimeoutFuture::new(50).await;
+    assert_eq!(cookie(name).as_deref(), Some("cafe"));
+
+    remove_cookie(name);
 }
 
 #[wasm_bindgen_test]
