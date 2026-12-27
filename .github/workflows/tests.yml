@@ -27,6 +27,9 @@ jobs:
       - name: Run tests (general)
         run: RUSTFLAGS="--cfg=web_sys_unstable_apis" cargo test --workspace --features math,docs,ssr
 
+      - name: Run tests (chrono, jiff, time) use_calendar
+        run: RUSTFLAGS="--cfg=web_sys_unstable_apis" cargo test -p leptos-use-calendar --features chrono,jiff,time,ssr
+
       - name: Run tests (axum) use_cookie
         run: RUSTFLAGS="--cfg=web_sys_unstable_apis" cargo test -p leptos-use-cookie --features ssr,axum --doc
 
