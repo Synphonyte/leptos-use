@@ -428,6 +428,96 @@ async fn url_parameter_is_written_to_the_cookie() {
         .unwrap();
 }
 
+/// Runs `use_color_mode` with local storage while the URL asks for the dark mode.
+fn use_color_mode_with_url(key: &str, to_storage: bool) -> UseColorModeReturn {
+    let history = window().history().unwrap();
+    let original_url = window().location().href().unwrap();
+    history
+        .replace_state_with_url(&JsValue::NULL, "", Some("?color-mode=dark"))
+        .unwrap();
+
+    let color_mode = use_color_mode_with_options(
+        UseColorModeOptions::default()
+            .target("#color-mode-storage-url")
+            .storage_key(key)
+            .initial_value_from_url_param("color-mode")
+            .initial_value_from_url_param_to_storage(to_storage),
+    );
+
+    history
+        .replace_state_with_url(&JsValue::NULL, "", Some(&original_url))
+        .unwrap();
+
+    color_mode
+}
+
+#[wasm_bindgen_test]
+async fn url_parameter_is_written_to_local_storage() {
+    let _owner = setup().await;
+    append_div("color-mode-storage-url");
+
+    for (key, stored) in [
+        ("color-mode-storage-url-to-missing", None),
+        ("color-mode-storage-url-to-existing", Some("light")),
+    ] {
+        if let Some(stored) = stored {
+            local().set_item(key, stored).unwrap();
+        }
+
+        let UseColorModeReturn { mode, .. } = use_color_mode_with_url(key, true);
+        assert_eq!(mode.get_untracked(), ColorMode::Dark);
+        TimeoutFuture::new(50).await;
+
+        assert_eq!(mode.get_untracked(), ColorMode::Dark);
+        assert_eq!(
+            local().get_item(key).unwrap().as_deref(),
+            Some("dark"),
+            "with {stored:?} stored before"
+        );
+
+        local().remove_item(key).unwrap();
+    }
+}
+
+#[wasm_bindgen_test]
+async fn url_parameter_leaves_local_storage_alone_by_default() {
+    let _owner = setup().await;
+    append_div("color-mode-storage-url");
+
+    for (key, stored) in [
+        ("color-mode-storage-url-missing", None),
+        ("color-mode-storage-url-existing", Some("light")),
+    ] {
+        if let Some(stored) = stored {
+            local().set_item(key, stored).unwrap();
+        }
+
+        let UseColorModeReturn { mode, set_mode, .. } = use_color_mode_with_url(key, false);
+        assert_eq!(mode.get_untracked(), ColorMode::Dark);
+        TimeoutFuture::new(50).await;
+
+        assert_eq!(mode.get_untracked(), ColorMode::Dark);
+        assert_eq!(local().get_item(key).unwrap().as_deref(), stored);
+
+        // later changes are still persisted
+        for (value, encoded) in [
+            (ColorMode::Custom("cafe".into()), "cafe"),
+            (ColorMode::Light, "light"),
+        ] {
+            set_mode.set(value.clone());
+            TimeoutFuture::new(50).await;
+            assert_eq!(mode.get_untracked(), value);
+            assert_eq!(
+                local().get_item(key).unwrap().as_deref(),
+                Some(encoded),
+                "with {stored:?} stored before"
+            );
+        }
+
+        local().remove_item(key).unwrap();
+    }
+}
+
 #[wasm_bindgen_test]
 async fn cookie_replaces_local_storage() {
     let _owner = setup().await;
