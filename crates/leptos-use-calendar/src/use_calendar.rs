@@ -27,7 +27,7 @@ const _: () = {
 /// | Feature  | Types                                                                                  |
 /// |----------|----------------------------------------------------------------------------------------|
 /// | `chrono` | `chrono::NaiveDate`, `chrono::DateTime<Utc>`, `chrono::DateTime<Local>`, `chrono::DateTime<FixedOffset>` |
-/// | `jiff`   | `jiff::civil::Date`, `jiff::Zoned`                                                     |
+/// | `jiff`   | `jiff::civil::Date`, `jiff::ZonedDateTime`                                             |
 /// | `time`   | `time::Date`, `time::OffsetDateTime`                                                   |
 ///
 /// For date-time types the calendar works on the calendar day in the value's time zone.

@@ -1,5 +1,5 @@
 use super::CalendarDateType;
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use jiff::civil::Date;
 use jiff::{Span, ToSpan};
 
@@ -9,7 +9,7 @@ fn months_span(months: i32) -> Option<Span> {
 
 impl CalendarDateType for Date {
     fn today() -> Self {
-        Zoned::now().date()
+        ZonedDateTime::now().date()
     }
 
     fn ymd(&self) -> (i32, u8, u8) {
@@ -33,9 +33,9 @@ impl CalendarDateType for Date {
     }
 }
 
-impl CalendarDateType for Zoned {
+impl CalendarDateType for ZonedDateTime {
     fn today() -> Self {
-        Zoned::now()
+        ZonedDateTime::now()
     }
 
     fn ymd(&self) -> (i32, u8, u8) {
