@@ -72,7 +72,8 @@ where
     #[builder(into)]
     pub(crate) initial_value: MaybeRwSignal<ColorMode>,
 
-    /// Discover the initial value of the color mode from an URL parameter. Defaults to `None`.
+    /// Discover the initial value of the color mode from a URL parameter. Defaults to `None`.
+    /// During SSR, enable `axum` or `actix` to read the parameter from the request.
     #[builder(into)]
     pub(crate) initial_value_from_url_param: Option<String>,
 

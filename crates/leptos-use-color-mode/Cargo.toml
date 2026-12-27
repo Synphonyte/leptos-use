@@ -29,9 +29,11 @@ leptos-use-sync-signal = { workspace = true }
 cfg-if = { workspace = true }
 codee = { workspace = true }
 default-struct-builder = { workspace = true }
+form_urlencoded = { workspace = true, optional = true }
 http0_2 = { workspace = true, optional = true }
 http1 = { workspace = true, optional = true }
 leptos = { workspace = true }
+leptos_actix = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true }
 web-sys = { workspace = true, features = ["BroadcastChannel", "CustomEventInit", "Document", "Element", "EventListenerOptions", "EventTarget", "HtmlDocument", "HtmlStyleElement", "MediaQueryList", "MutationObserver", "MutationObserverInit", "MutationRecord", "Navigator", "NodeList", "Storage", "Url", "VisibilityState"] }
 
@@ -47,6 +49,6 @@ wasm-bindgen-test = { workspace = true }
 web-sys = { workspace = true, features = ["DomTokenList", "Element", "HtmlDocument", "MediaQueryList", "Storage", "Window"] }
 
 [features]
-actix = ["dep:http0_2", "leptos-use-cookie/actix", "leptos-use-header/actix", "leptos-use-preferences/actix"]
+actix = ["dep:leptos_actix", "dep:http0_2", "leptos-use-cookie/actix", "leptos-use-header/actix", "leptos-use-preferences/actix"]
 axum = ["dep:http1", "leptos-use-cookie/axum", "leptos-use-header/axum", "leptos-use-preferences/axum"]
-ssr = ["leptos-use-cookie/ssr", "leptos-use-element/ssr", "leptos-use-header/ssr", "leptos-use-maybe-rw-signal/ssr", "leptos-use-preferences/ssr", "leptos-use-storage/ssr", "leptos-use-sync-signal/ssr"]
+ssr = ["dep:form_urlencoded", "leptos-use-cookie/ssr", "leptos-use-element/ssr", "leptos-use-header/ssr", "leptos-use-maybe-rw-signal/ssr", "leptos-use-preferences/ssr", "leptos-use-storage/ssr", "leptos-use-sync-signal/ssr"]
