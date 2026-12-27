@@ -1,0 +1,39 @@
+name: Commit Messages
+
+on:
+  pull_request:
+    branches:
+      - main
+    # `edited` re-runs the check when the title changes, which is the commit message of a squash merge.
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  conventional:
+    name: Conventional Commit Types
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check pull request commits and title
+        if: github.event_name == 'pull_request'
+        env:
+          RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: .github/scripts/check_commit_messages.sh "$RANGE" "$TITLE"
+
+      - name: Check pushed commits
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        env:
+          RANGE: ${{ github.event.before }}..${{ github.event.after }}
+        run: .github/scripts/check_commit_messages.sh "$RANGE"

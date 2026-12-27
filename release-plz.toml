@@ -9,11 +9,32 @@ changelog_update = true
 # A GitHub release per crate would be very noisy. The tags (`<crate>-v<version>`) and the
 # changelogs are enough.
 git_release_enable = false
+# Only release a crate if one of its new commits is a feature, fix or performance improvement.
+# Every commit has to start with a conventional commit type, which `commits.yml` checks.
+release_commits = "^(feat|fix|perf)(\\([^)]+\\))?!?: "
+
+[changelog]
+# Same as the default parsers, but commits that don't affect the users of a crate are left out.
+commit_parsers = [
+    { message = "^Merge ", skip = true },
+    { message = "^(chore|ci|build|style|test)[(:!]", skip = true },
+    { message = "^feat", group = "added" },
+    { message = "^changed", group = "changed" },
+    { message = "^deprecated", group = "deprecated" },
+    { message = "^fix", group = "fixed" },
+    { message = "^security", group = "security" },
+    { message = "^.*", group = "other" },
+]
 
 [[package]]
 name = "leptos-use"
 # The deprecated facade keeps the hand-written changelog of the former monolithic crate.
 changelog_update = false
+# The facade is the root package, so release-plz counts the commits of every crate for it and
+# would release it for every fix in any crate. Since it depends on `^0.x` versions of the micro
+# crates, its users get those fixes with `cargo update` anyway. Set this to `true` for a release
+# where the facade itself changed, e.g. because a new crate was added to it.
+release = false
 semver_check = false
 
 # cargo-semver-checks enables all features, but the `axum` and `actix` features of these crates
