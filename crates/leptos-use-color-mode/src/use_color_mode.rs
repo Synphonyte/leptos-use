@@ -8,7 +8,6 @@ use cfg_if::cfg_if;
 use codee::string::FromToStringCodec;
 use leptos::prelude::*;
 use leptos::reactive::wrappers::read::Signal;
-use std::str::FromStr;
 use std::sync::Arc;
 
 cfg_if! { if #[cfg(not(feature = "ssr"))] {
@@ -212,26 +211,22 @@ where
         }
     });
 
-    let mut initial_value_from_url = None;
-    if let Some(param) = initial_value_from_url_param.as_ref()
-        && let Some(value) = url::params::get(param)
-    {
-        initial_value_from_url = ColorMode::from_str(&value).map(MaybeRwSignal::Static).ok()
-    }
+    let initial_value_from_url = initial_value_from_url_param
+        .as_ref()
+        .and_then(|param| url::params::get(param))
+        .map(|value| ColorMode::from(value.as_str()));
 
     // The client would otherwise start from `initial_value` and only pick up the cookie in an
     // effect, after hydrating against what the server rendered from it.
-    let initial_value = initial_value_from_url
-        .clone()
-        .or_else(|| {
-            cookie
-                .get_untracked()
-                .map(|value| MaybeRwSignal::Static(cookie_mode(&value)))
-        })
+    let initial_value = cookie
+        .get_untracked()
+        .map(|value| MaybeRwSignal::Static(cookie_mode(&value)))
         .unwrap_or(initial_value);
 
     let (store, set_store) = get_store_signal(
         initial_value,
+        initial_value_from_url.clone(),
+        initial_value_from_url_param_to_storage,
         storage_signal,
         &storage_key,
         storage_enabled && !cookie_enabled,
@@ -270,8 +265,7 @@ where
         );
     }
 
-    if let Some(initial_value_from_url) = initial_value_from_url {
-        let value = initial_value_from_url.into_signal().0.get_untracked();
+    if let Some(value) = initial_value_from_url {
         if initial_value_from_url_param_to_storage {
             set_store.set(value);
 
@@ -424,26 +418,55 @@ fn cookie_mode(value: &str) -> ColorMode {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn get_store_signal(
     initial_value: MaybeRwSignal<ColorMode>,
+    initial_value_from_url: Option<ColorMode>,
+    initial_value_from_url_to_storage: bool,
     storage_signal: Option<RwSignal<ColorMode>>,
     storage_key: &str,
     storage_enabled: bool,
     storage: StorageType,
     listen_to_storage_changes: bool,
 ) -> (Signal<ColorMode>, WriteSignal<ColorMode>) {
-    if let Some(storage_signal) = storage_signal {
-        let (store, set_store) = storage_signal.split();
-        (store.into(), set_store)
-    } else if storage_enabled {
-        let (store, set_store, _) = use_storage_with_options::<ColorMode, FromToStringCodec>(
+    let use_stored = |initial_value| {
+        let (stored, set_stored, _) = use_storage_with_options::<ColorMode, FromToStringCodec>(
             storage,
             storage_key,
             UseStorageOptions::default()
                 .listen_to_storage_changes(listen_to_storage_changes)
                 .initial_value(initial_value),
         );
+        (stored, set_stored)
+    };
+
+    if let Some(storage_signal) = storage_signal {
+        let (store, set_store) = storage_signal.split();
+        (store.into(), set_store)
+    } else if let Some(value) = initial_value_from_url {
+        let (store, set_store) = signal(value.clone());
+        let store = Signal::from(store);
+
+        if storage_enabled {
+            // `use_storage` persists whatever its signal holds when its effects first run, so the
+            // mode from the URL lives in its own signal and only later changes are synced.
+            let initial_value = initial_value.into_signal().0.get_untracked();
+            let (stored, set_stored) = use_stored(MaybeRwSignal::Static(initial_value));
+
+            if initial_value_from_url_to_storage {
+                set_stored.set(value);
+            }
+
+            let _ = sync_signal_with_options(
+                (stored, set_stored),
+                (store, set_store),
+                SyncSignalOptions::default().immediate(false),
+            );
+        }
+
         (store, set_store)
+    } else if storage_enabled {
+        use_stored(initial_value)
     } else {
         initial_value.into_signal()
     }
