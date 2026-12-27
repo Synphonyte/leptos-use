@@ -357,6 +357,10 @@ where
         use wasm_bindgen::prelude::*;
         use web_sys::{BinaryType, MessageEvent, WebSocket};
 
+        /// Lower bound for how long a connection has to stay open to reset the reconnect counter.
+        /// Otherwise a short `reconnect_interval` would make `reconnect_limit` ineffective.
+        const MIN_STABLE_CONNECTION_MS: u64 = 1000;
+
         let ws = StoredValue::new_local(None::<WebSocket>);
 
         let reconnect_timer_ref: StoredValue<Option<TimeoutHandle>> = StoredValue::new(None);
@@ -461,13 +465,16 @@ where
                     return;
                 }
 
-                // Only a connection that stayed open for at least the reconnect interval counts
-                // as healthy and resets the reconnect counter. A connection that opens and closes
-                // immediately keeps counting against `reconnect_limit`, so a server that accepts
-                // and immediately closes cannot cause an endless reconnect loop.
+                // Only a connection that stayed open for at least the reconnect interval (and at
+                // least `MIN_STABLE_CONNECTION_MS`) counts as healthy and resets the reconnect
+                // counter. A connection that opens and closes immediately keeps counting against
+                // `reconnect_limit`, so a server that accepts and immediately closes cannot cause
+                // an endless reconnect loop.
                 if let Some(opened_at) = connection_opened_at_ref.get_value() {
                     connection_opened_at_ref.set_value(None);
-                    if js_sys::Date::now() - opened_at >= reconnect_interval as f64 {
+                    if js_sys::Date::now() - opened_at
+                        >= reconnect_interval.max(MIN_STABLE_CONNECTION_MS) as f64
+                    {
                         reconnect_times_ref.set_value(0);
                     }
                 }
