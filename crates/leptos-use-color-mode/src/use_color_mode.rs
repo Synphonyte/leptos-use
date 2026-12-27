@@ -127,6 +127,13 @@ cfg_if! { if #[cfg(not(feature = "ssr"))] {
 /// > If you're using `axum` you have to enable the `"axum"` feature in your Cargo.toml.
 /// > In case it's `actix-web` enable the feature `"actix"`.
 ///
+/// ### URL parameter
+///
+/// If you set [`crate::UseColorModeOptions::initial_value_from_url_param`], the server reads that
+/// parameter from the request's URL, so it renders the same initial mode as the client. It takes
+/// precedence over the cookie and the header. This needs the `axum` or `actix` feature as well;
+/// without them the parameter is only read on the client.
+///
 /// ### Bring your own header
 ///
 /// In case you're neither using Axum nor Actix or the default implementation is not to your liking,
@@ -245,7 +252,9 @@ where
                 move |cookie: &mut Option<String>, store: &ColorMode| {
                     *cookie = Some(cookie_value(store, &system.get_untracked()))
                 },
-            ),
+            )
+            // The first sync would overwrite the mode from the URL with the one from the cookie.
+            .immediate(initial_value_from_url.is_none()),
         );
 
         // A system that switches while the page is open would otherwise leave the next load
