@@ -214,8 +214,10 @@ def crate_dir(crate):
 def crate_dev_dependencies(crate):
     manifest = load_toml(os.path.join(crate_dir(crate), "Cargo.toml"))
     deps = dict(manifest.get("dev-dependencies", {}))
-    for target in manifest.get("target", {}).values():
-        deps.update(target.get("dev-dependencies", {}))
+    for target, sections in manifest.get("target", {}).items():
+        # the apps are built for wasm, where native-only crates (like `actix-web`) don't compile
+        if target.replace(" ", "") != 'cfg(not(target_arch="wasm32"))':
+            deps.update(sections.get("dev-dependencies", {}))
     return deps
 
 
