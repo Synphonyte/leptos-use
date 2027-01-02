@@ -86,9 +86,13 @@ where
 
     let (position, set_position) = initial_value.into_signal();
     let (start_position, set_start_position) = signal(None::<Position>);
+    let (dragging_pointer_id, set_dragging_pointer_id) = signal(None::<i32>);
 
     let filter_event = move |event: &PointerEvent| {
         let ty = event.pointer_type();
+        if let Some(pointer_id) = dragging_pointer_id.get() && pointer_id != event.pointer_id() {
+            return false;
+        }
         pointer_types.iter().any(|p| p.to_string() == ty)
     };
 
@@ -139,6 +143,7 @@ where
                 drop(zone);
 
                 set_start_position.set(Some(grab_offset));
+                set_dragging_pointer_id.set(Some(event.pointer_id()));
                 handle_event(event);
             }
         }
@@ -182,6 +187,7 @@ where
         if start_position.get_untracked().is_none() {
             return;
         }
+        set_dragging_pointer_id.set(None);
         set_start_position.set(None);
 
         #[cfg(debug_assertions)]
