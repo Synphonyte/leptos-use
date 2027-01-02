@@ -21,7 +21,23 @@ fn append_box() -> web_sys::Element {
 }
 
 fn pointer(target: &web_sys::EventTarget, name: &str, x: i32, y: i32, pointer_type: &str) {
+    pointer_with_id(target, name, 0, x, y, pointer_type);
+}
+
+fn touch(target: &web_sys::EventTarget, name: &str, id: i32, x: i32, y: i32) {
+    pointer_with_id(target, name, id, x, y, "touch");
+}
+
+fn pointer_with_id(
+    target: &web_sys::EventTarget,
+    name: &str,
+    id: i32,
+    x: i32,
+    y: i32,
+    pointer_type: &str,
+) {
     let init = web_sys::PointerEventInit::new();
+    init.set_pointer_id(id);
     init.set_pointer_type(pointer_type);
     init.set_client_x(x);
     init.set_client_y(y);
@@ -143,4 +159,62 @@ async fn set_position_moves_the_element() {
 
     set_position.set(Position { x: 5.0, y: 6.0 });
     assert_eq!(position.get_untracked(), Position { x: 5.0, y: 6.0 });
+}
+
+#[wasm_bindgen_test]
+async fn drags_two_elements_with_two_fingers() {
+    let _ = Executor::init_wasm_bindgen();
+    let owner = Owner::new();
+    owner.set();
+
+    let options = || UseDraggableOptions::default().initial_value(Position { x: 40.0, y: 40.0 });
+    let (el_a, el_b) = (append_box(), append_box());
+    let a = use_draggable_with_options(el_a.clone(), options());
+    let b = use_draggable_with_options(el_b.clone(), options());
+    Executor::tick().await;
+
+    touch(&el_a, "pointerdown", 2, 50, 50);
+    touch(&el_b, "pointerdown", 3, 50, 50);
+    touch(&window(), "pointermove", 2, 110, 50);
+    touch(&window(), "pointermove", 3, 210, 50);
+    assert_eq!(a.x.get_untracked(), 100.0);
+    assert_eq!(b.x.get_untracked(), 200.0);
+
+    touch(&window(), "pointerup", 3, 210, 50);
+    assert!(
+        a.is_dragging.get_untracked(),
+        "the first finger is still down"
+    );
+    assert!(!b.is_dragging.get_untracked());
+}
+
+#[wasm_bindgen_test]
+async fn can_be_dragged_again_after_a_cancelled_touch() {
+    let _ = Executor::init_wasm_bindgen();
+    let owner = Owner::new();
+    owner.set();
+
+    let el = append_box();
+    let ends = Arc::new(Mutex::new(0));
+
+    let UseDraggableReturn { x, is_dragging, .. } = use_draggable_with_options(
+        el.clone(),
+        UseDraggableOptions::default()
+            .initial_value(Position { x: 40.0, y: 40.0 })
+            .on_end({
+                let ends = Arc::clone(&ends);
+                move |_| *ends.lock().unwrap() += 1
+            }),
+    );
+    Executor::tick().await;
+
+    touch(&el, "pointerdown", 2, 50, 50);
+    touch(&window(), "pointercancel", 2, 50, 50);
+    assert!(!is_dragging.get_untracked());
+    assert_eq!(*ends.lock().unwrap(), 1);
+
+    // every new touch gets a new pointer id
+    touch(&el, "pointerdown", 3, 50, 50);
+    touch(&window(), "pointermove", 3, 110, 50);
+    assert_eq!(x.get_untracked(), 100.0);
 }
