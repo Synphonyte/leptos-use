@@ -7,6 +7,13 @@ and this crate adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.h
 
 ## [Unreleased]
 
+## [0.20.2](https://github.com/Synphonyte/leptos-use/compare/leptos-use-draggable-v0.20.1...leptos-use-draggable-v0.20.2) - 2027-01-02
+
+### Fixed
+
+- *(use_draggable)* end the drag when the pointer is cancelled
+- *(use_draggable)* allow dragging multiple elements simultaneously on touch devices
+
 ## [0.20.1](https://github.com/Synphonyte/leptos-use/compare/leptos-use-draggable-v0.20.0...leptos-use-draggable-v0.20.1) - 2026-10-20
 
 ### Added

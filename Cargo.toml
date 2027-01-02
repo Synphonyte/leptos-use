@@ -95,9 +95,9 @@ homepage = "https://leptos-use.rs"
 leptos-use-active-element = { path = "crates/leptos-use-active-element", version = "0.20.1" }
 leptos-use-breakpoints = { path = "crates/leptos-use-breakpoints", version = "0.20.0" }
 leptos-use-broadcast-channel = { path = "crates/leptos-use-broadcast-channel", version = "0.20.1" }
-leptos-use-calendar = { path = "crates/leptos-use-calendar", version = "0.20.1", default-features = false }
+leptos-use-calendar = { path = "crates/leptos-use-calendar", version = "0.21.0", default-features = false }
 leptos-use-clipboard = { path = "crates/leptos-use-clipboard", version = "0.20.0" }
-leptos-use-color-mode = { path = "crates/leptos-use-color-mode", version = "0.20.1" }
+leptos-use-color-mode = { path = "crates/leptos-use-color-mode", version = "0.20.2" }
 leptos-use-cookie = { path = "crates/leptos-use-cookie", version = "0.20.0" }
 leptos-use-core = { path = "crates/leptos-use-core", version = "0.20.0" }
 leptos-use-css-var = { path = "crates/leptos-use-css-var", version = "0.20.0" }
@@ -109,7 +109,7 @@ leptos-use-display-media = { path = "crates/leptos-use-display-media", version =
 leptos-use-docs = { path = "crates/leptos-use-docs", version = "0.20.0" }
 leptos-use-document = { path = "crates/leptos-use-document", version = "0.20.0" }
 leptos-use-document-visibility = { path = "crates/leptos-use-document-visibility", version = "0.20.0" }
-leptos-use-draggable = { path = "crates/leptos-use-draggable", version = "0.20.1" }
+leptos-use-draggable = { path = "crates/leptos-use-draggable", version = "0.20.2" }
 leptos-use-drop-zone = { path = "crates/leptos-use-drop-zone", version = "0.20.0" }
 leptos-use-element = { path = "crates/leptos-use-element", version = "0.20.0" }
 leptos-use-element-bounding = { path = "crates/leptos-use-element-bounding", version = "0.20.0" }
@@ -165,7 +165,7 @@ leptos-use-watch-pausable = { path = "crates/leptos-use-watch-pausable", version
 leptos-use-watch-with-options = { path = "crates/leptos-use-watch-with-options", version = "0.20.1" }
 leptos-use-web-lock = { path = "crates/leptos-use-web-lock", version = "0.20.0" }
 leptos-use-web-notification = { path = "crates/leptos-use-web-notification", version = "0.20.1" }
-leptos-use-websocket = { path = "crates/leptos-use-websocket", version = "0.20.2" }
+leptos-use-websocket = { path = "crates/leptos-use-websocket", version = "0.20.3" }
 leptos-use-whenever = { path = "crates/leptos-use-whenever", version = "0.20.1" }
 leptos-use-window = { path = "crates/leptos-use-window", version = "0.20.1" }
 leptos-use-window-focus = { path = "crates/leptos-use-window-focus", version = "0.20.0" }
