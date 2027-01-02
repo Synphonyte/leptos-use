@@ -2,7 +2,7 @@ use crate::{
     IntoElementMaybeSignal, Position, UseDraggableCallbackArgs, UseDraggableOptions,
     UseDraggableReturn, UseEventListenerOptions, use_event_listener_with_options,
 };
-use leptos::ev::{pointerdown, pointermove, pointerup};
+use leptos::ev::{pointercancel, pointerdown, pointermove, pointerup};
 use leptos::prelude::*;
 use leptos::reactive::wrappers::read::Signal;
 use wasm_bindgen::JsCast;
@@ -90,7 +90,9 @@ where
 
     let filter_event = move |event: &PointerEvent| {
         let ty = event.pointer_type();
-        if let Some(pointer_id) = dragging_pointer_id.get() && pointer_id != event.pointer_id() {
+        if let Some(pointer_id) = dragging_pointer_id.get_untracked()
+            && pointer_id != event.pointer_id()
+        {
             return false;
         }
         pointer_types.iter().any(|p| p.to_string() == ty)
@@ -275,6 +277,19 @@ where
     let _ = use_event_listener_with_options(
         non_passive_dragging_element,
         pointerup,
+        on_pointer_up.clone(),
+        non_passive_listener_options,
+    );
+    // The browser cancels a pointer instead of releasing it when it takes over a touch, e.g. to scroll.
+    let _ = use_event_listener_with_options(
+        passive_dragging_element,
+        pointercancel,
+        on_pointer_up.clone(),
+        passive_listener_options,
+    );
+    let _ = use_event_listener_with_options(
+        non_passive_dragging_element,
+        pointercancel,
         on_pointer_up,
         non_passive_listener_options,
     );
